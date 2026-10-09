@@ -1,0 +1,7 @@
+name=CranKronos
+author=Kai Kunze
+description=The crank is your heading. Fly from 1910 to 2001, one flagship at a time.
+bundleID=de.kaikunze.crankronos
+version=0.1.0
+buildNumber=2
+imagePath=images/launcher

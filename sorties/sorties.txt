@@ -1,0 +1,21 @@
+# The Sorties: 15 authored missions, 3 per era, compiled by build_sorties.py.
+# index | name | era | goal | n | time | lives | par | script
+# goal: kills (n fighters), rescue (n parachutists), formations (n whole
+# formations), flagship (n more kills, then down the flagship), survive (n s).
+# time: the clock in seconds (0 = none). par: gold time in seconds.
+# script tokens: cap=N, paras=N, missiles, nomissiles, noformations, nofighters
+1  | Dawn Patrol       | 1910 | kills      | 20 | 90  | 3 | 40  | cap=6
+2  | Silk and Canvas   | 1910 | rescue     | 3  | 120 | 3 | 60  | paras=3 cap=5
+3  | The Airship       | 1910 | flagship   | 16 | 150 | 3 | 35  | cap=8
+4  | Squadron Hunt     | 1940 | formations | 3  | 120 | 3 | 65  | cap=5
+5  | Bomber Escort     | 1940 | kills      | 32 | 110 | 2 | 55  | cap=8
+6  | Heavy Weather     | 1940 | flagship   | 24 | 160 | 2 | 45  | cap=9
+7  | Rotor Wash        | 1970 | kills      | 28 | 100 | 3 | 50  | cap=7
+8  | Missile Alley     | 1970 | survive    | 60 | 60  | 3 | 60  | cap=5 missiles
+9  | The Twin Rotor    | 1970 | flagship   | 28 | 170 | 3 | 60  | cap=9
+10 | Pick Them Up      | 1982 | rescue     | 5  | 150 | 3 | 90  | paras=5 cap=5
+11 | Sound Barrier     | 1982 | kills      | 32 | 100 | 2 | 60  | cap=8
+12 | The Long Wing     | 1982 | flagship   | 32 | 180 | 2 | 60  | cap=9
+13 | First Contact     | 2001 | kills      | 36 | 110 | 2 | 65  | cap=9
+14 | Boomerang Belt    | 2001 | survive    | 75 | 75  | 2 | 75  | cap=7
+15 | The Carrier       | 2001 | flagship   | 40 | 200 | 2 | 70  | cap=11
