@@ -88,6 +88,16 @@ function Progress.medalCount(s, which)
     return n
 end
 
+--- Daily boards are keyed "daily.<day>" and would pile up forever; keep
+--- only the last 14 days (today and the 14 before it).
+Progress.DAILY_KEEP = 14
+function Progress.pruneDaily(s, today)
+    for key in pairs(s.boards) do
+        local day = tonumber(key:match("^daily%.(%-?%d+)$"))
+        if day and day < today - Progress.DAILY_KEEP then s.boards[key] = nil end
+    end
+end
+
 --- Daily: the streak counts consecutive days with a cleared sortie.
 function Progress.recordDaily(s, day, score)
     local d = s.daily

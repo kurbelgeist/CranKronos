@@ -313,6 +313,15 @@ do -- the daily: the date picks the sortie and seeds the run
         local c = Game.new(1, {})
         c:start("daily", 2, nil, 4243)
         ok("the next day differs", c.def ~= a.def or #Sorties.daily == 1)
+        -- the clock passes midnight mid-run: the run still scores on its own day
+        local s = {}
+        local m = Game.new(1, s)
+        m.today = 4242
+        m:start("daily", 2, nil, m.today)
+        m.today = 4243
+        m:_finishSortie()
+        ok("a daily across midnight records the day it was flown", m.store.daily.day == 4242)
+        ok("and posts to that day's board", m:_boardKey() == "daily.4242")
     else
         ok("daily pool not built yet (M4)", true)
     end

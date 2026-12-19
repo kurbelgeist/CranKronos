@@ -31,7 +31,13 @@ Art.load()
 Music.init()
 Sfx.init()
 
+local function today()
+    local t = pd.getTime()
+    return Rng.dayNumber(t.year, t.month, t.day)
+end
+
 store = Progress.load()
+Progress.pruneDaily(store, today())
 game = Game.new(pd.getSecondsSinceEpoch(), store)
 fx = Fx.new()
 frame = 0
@@ -42,10 +48,6 @@ local lastCrank = pd.getCrankPosition()
 local dirty = false
 wreck = nil                                                -- the downed flagship, for the warp's break-up
 
-local function today()
-    local t = pd.getTime()
-    return Rng.dayNumber(t.year, t.month, t.day)
-end
 game.today = today()
 
 local menu = pd.getSystemMenu()
@@ -56,6 +58,17 @@ menu:addCheckmarkMenuItem("music", store.options.music, function(on)
     dirty = true
 end)
 Music.setEnabled(store.options.music)
+menu:addCheckmarkMenuItem("shake", store.options.shake, function(on)
+    store.options.shake = on
+    dirty = true
+end)
+
+--- Resync on resume (SKILL 4): the crank reference, and the date, so a
+--- console that slept past midnight offers the new day's daily.
+function pd.gameWillResume()
+    lastCrank = pd.getCrankPosition()
+    game.today = today()
+end
 
 --- The input table the model reads. The crank is accumulated from absolute
 --- positions with manual wraparound (never getCrankChange: the dial must not
@@ -122,7 +135,8 @@ end
 
 function drawFrame()
     local st = game.state
-    local ox, oy = fx:offset(frame)
+    local ox, oy = 0, 0
+    if store.options.shake then ox, oy = fx:offset(frame) end
     gfx.setDrawOffset(ox, oy)
     if st == Game.TITLE then
         Screens.title(demo, frame)
@@ -150,6 +164,9 @@ function pd.update()
     frame = frame + 1
     Hud.textItems = 0
     local input = readInput()
+    if game.state == Game.TITLE or game.state == Game.MENU then
+        game.today = today()                               -- the menu and the daily start read today
+    end
     if game.state == Game.TITLE then
         handle({}, demo)
         demo:tick(demoBot:input(demo))

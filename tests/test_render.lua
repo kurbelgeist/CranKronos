@@ -103,6 +103,13 @@ function seqObj:setLoops() end
 function seqObj:play() playing[self] = true end
 function seqObj:stop() playing[self] = nil end
 local saved, inverted = nil, false
+local nowDate = { year = 2026, month = 10, day = 9, hour = 12, minute = 0, second = 0 }
+local menuItems = {}   -- system-menu title -> { value, callback }
+local sysMenu = { addCheckmarkMenuItem = function(_, title, value, fn)
+    menuItems[title] = { value = value, fn = fn }
+    return nullObj
+end }
+sysMenu.addMenuItem = function(_, title, fn) menuItems[title] = { fn = fn }; return nullObj end
 
 playdate = {
     graphics = gfx,
@@ -112,8 +119,8 @@ playdate = {
     getCrankPosition = function() return crankPos end,
     isCrankDocked = function() return docked end,
     getSecondsSinceEpoch = function() return 424242 end,
-    getTime = function() return { year = 2026, month = 10, day = 9, hour = 12, minute = 0, second = 0 } end,
-    getSystemMenu = function() return nullObj end,
+    getTime = function() return nowDate end,
+    getSystemMenu = function() return sysMenu end,
     display = { setRefreshRate = function() end, setInverted = function(v) inverted = v end },
     datastore = { read = function() return nil end, write = function(t) saved = t end },
     sound = {
@@ -346,6 +353,45 @@ check(imagePath == "images/launcher", "pdxinfo imagePath is images/launcher")
 for name, wh in pairs({ card = { 350, 155 }, icon = { 32, 32 }, launchImage = { 400, 240 } }) do
     local w, h = pngSize("source/" .. (imagePath or "") .. "/" .. name .. ".png")
     check(w == wh[1] and h == wh[2], "launcher " .. name .. ".png is " .. wh[1] .. "x" .. wh[2])
+end
+
+-- ------------------------------------------- v0.2.0: date refresh, shake option
+do
+    local d9 = Rng.dayNumber(2026, 10, 9)
+    nowDate = { year = 2026, month = 10, day = 10, hour = 0, minute = 1, second = 0 }
+    check(type(playdate.gameWillResume) == "function", "main.lua installs gameWillResume")
+    if playdate.gameWillResume then playdate.gameWillResume() end
+    check(game.today == d9 + 1, "waking past midnight moves the daily to the new date")
+    nowDate = { year = 2026, month = 10, day = 11, hour = 0, minute = 1, second = 0 }
+    game.state = Game.MENU
+    frameWith({})
+    check(game.today == d9 + 2, "the menu reads the current date")
+
+    -- the system menu stays within its 3 items; shake is a live checkmark
+    local n = 0
+    for _ in pairs(menuItems) do n = n + 1 end
+    check(n <= 3, "system menu has at most 3 items")
+    check(menuItems.shake ~= nil, "shake is a system-menu checkmark")
+    if menuItems.shake then
+        game.state = Game.MENU
+        menuItems.shake.fn(false)
+        check(store.options.shake == false, "unticking shake saves the option")
+        fx.shake = 5
+        frameWith({})
+        local moved = false
+        for _, c in ipairs(recorded) do
+            if c.name == "setDrawOffset" and (c.args[1] ~= 0 or c.args[2] ~= 0) then moved = true end
+        end
+        check(not moved, "shake off: the screen never shakes")
+        menuItems.shake.fn(true)
+        fx.shake = 5
+        frameWith({})
+        moved = false
+        for _, c in ipairs(recorded) do
+            if c.name == "setDrawOffset" and (c.args[1] ~= 0 or c.args[2] ~= 0) then moved = true end
+        end
+        check(moved, "shake on: the screen shakes")
+    end
 end
 
 print(string.format("test_render: %d checks, %d failed", checks, fails))

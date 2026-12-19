@@ -77,6 +77,7 @@ function Game:start(mode, diffIndex, index, day, variant)
     if mode == "sortie" or mode == "daily" then
         local pool = mode == "daily" and Sorties.daily or Sorties.list
         if mode == "daily" then
+            self.day = day or self.today            -- the run keeps its date past midnight
             index = ((day or 0) % math.max(1, #pool)) + 1
             self.rng = Rng.new(day or self.seed)
             self.diffIndex, self.diff = 2, Const.DIFFS[2]
@@ -355,7 +356,7 @@ function Game:_finishSortie()
         Progress.recordSortie(self.store, self.sortieIndex, self.medal, secs)
         self.feats:check(self, "medal")
     else
-        Progress.recordDaily(self.store, self.today, self.score)
+        Progress.recordDaily(self.store, self.day or self.today, self.score)
     end
     self:_emit("sortie_done", { medal = self.medal, secs = secs })
     self:_to(Game.DONE)
@@ -440,7 +441,7 @@ function Game:_boardKey()
         if not self.diff.board then return nil end
         return Progress.boardKey("arcade", self.diff.id)
     elseif self.mode == "daily" then
-        return Progress.boardKey("daily", tostring(self.today))
+        return Progress.boardKey("daily", tostring(self.day or self.today))
     end
     return nil
 end

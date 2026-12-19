@@ -249,6 +249,19 @@ do
     ok("consecutive days build a streak", s.daily.streak == 2 and s.daily.best == 5000)
     Progress.recordDaily(s, 105, 100)
     ok("a gap resets it", s.daily.streak == 1)
+    do
+        local p = Progress.normalise({})
+        for _, day in ipairs({ 100, 185, 186, 199, 200 }) do
+            Progress.insert(p, Progress.boardKey("daily", tostring(day)), "AAA", 1000)
+        end
+        Progress.insert(p, Progress.boardKey("arcade", "pilot"), "AAA", 1000)
+        Progress.pruneDaily(p, 200)
+        ok("daily boards older than 14 days are pruned",
+            p.boards["daily.100"] == nil and p.boards["daily.185"] == nil)
+        ok("the last 14 days of daily boards stay",
+            p.boards["daily.186"] and p.boards["daily.199"] and p.boards["daily.200"])
+        ok("pruning leaves other boards", p.boards["arcade.pilot"] ~= nil)
+    end
     local r, nxt = Progress.rank(60000)
     ok("rank ladder: 60k is Ace of 1940, next Ace of 1970", r.name == "Ace of 1940" and nxt.name == "Ace of 1970")
     local top, none = Progress.rank(5000000)
