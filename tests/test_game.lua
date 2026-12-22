@@ -327,6 +327,19 @@ do -- the daily: the date picks the sortie and seeds the run
     end
 end
 
+-- ------------------------------------------------- leaving before the initials
+do
+    local g = Game.new(5, {})
+    g:start("arcade", 2)
+    g.score = 5000
+    g:_gameOver()
+    ok("a score waits for its initials", g.qualifies)
+    local key = g:_boardKey()
+    g:keep(); g:keep()
+    ok("leaving puts it on the board, once", #Progress.board(g.store, key) == 1
+        and Progress.board(g.store, key)[1].score == 5000)
+end
+
 -- ------------------------------------------------------------ the attract demo
 do
     local g = Game.new(18, {})

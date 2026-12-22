@@ -465,6 +465,25 @@ function Game:_over(input)
     end
 end
 
+function Game:_name()
+    local name = ""
+    for i = 1, 3 do
+        local k = self.initials[i]
+        name = name .. Game.ALPHABET:sub(k, k)
+    end
+    return name
+end
+
+--- Leaving for good: a score still waiting for its initials goes on the board
+--- under whatever letters are showing.
+function Game:keep()
+    if self.qualifies and (self.state == Game.OVER or self.state == Game.INITIALS) then
+        if self.state == Game.OVER then self.initials = { 1, 1, 1 } end
+        Progress.insert(self.store, self:_boardKey(), self:_name(), self.score)
+        self.qualifies = false
+    end
+end
+
 function Game:_initials(input)
     local L = #Game.ALPHABET
     local step = self:_menuStep(input, Const.LETTER_DEG)
@@ -479,12 +498,9 @@ function Game:_initials(input)
         if self.letter < 3 then
             self.letter = self.letter + 1
         else
-            local name = ""
-            for i = 1, 3 do
-                local k = self.initials[i]
-                name = name .. Game.ALPHABET:sub(k, k)
-            end
+            local name = self:_name()
             Progress.insert(self.store, self:_boardKey(), name, self.score)
+            self.qualifies = false
             self:_emit("initials_done", { name = name })
             self:_to(Game.TITLE)
         end

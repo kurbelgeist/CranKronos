@@ -69,6 +69,12 @@ function pd.gameWillResume()
     lastCrank = pd.getCrankPosition()
     game.today = today()
 end
+pd.deviceDidUnlock = pd.gameWillResume   -- unlocking does not go through resume
+
+-- An unlock earned in the air, or a board score still waiting for its
+-- initials, is not lost by leaving.
+function pd.gameWillTerminate() game:keep(); Progress.save(store) end
+function pd.deviceWillSleep() Progress.save(store) end
 
 --- The input table the model reads. The crank is accumulated from absolute
 --- positions with manual wraparound (never getCrankChange: the dial must not
