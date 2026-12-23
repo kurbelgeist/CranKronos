@@ -93,7 +93,7 @@ function Hud.strip(game, frame)
     gfx.setColor(gfx.kColorWhite)
     gfx.drawLine(0, H - Hud.STRIP - 1, W - 1, H - Hud.STRIP - 1)
     gfx.setColor(gfx.kColorBlack)
-    local lives = game.zen and 0 or math.min(game.lives - (game.state == Game.DEATH and 1 or 0), 8)
+    local lives = game.zen and 0 or math.min(game.lives - (game.state == Game.DEATH and 1 or 0), 6)
     for i = 1, lives do
         Art.centred(Art.icon:getImage(era), 14 + (i - 1) * 20, H - 10)
     end

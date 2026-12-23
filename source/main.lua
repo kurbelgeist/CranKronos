@@ -54,7 +54,6 @@ local menu = pd.getSystemMenu()
 menu:addCheckmarkMenuItem("music", store.options.music, function(on)
     store.options.music = on
     Music.setEnabled(on)
-    if on then Music.play("title") end
     dirty = true
 end)
 Music.setEnabled(store.options.music)
@@ -63,7 +62,15 @@ menu:addCheckmarkMenuItem("shake", store.options.shake, function(on)
     dirty = true
 end)
 
---- Resync on resume (SKILL 4): the crank reference, and the date, so a
+-- The way out of a run: zen has no end of its own.
+menu:addMenuItem("title", function()
+    game:keep()
+    game:_to(Game.TITLE)
+    handle({ { kind = "state", state = Game.TITLE } }, game)
+    dirty = true
+end)
+
+--- Resync on resume: the crank reference, and the date, so a
 --- console that slept past midnight offers the new day's daily.
 function pd.gameWillResume()
     lastCrank = pd.getCrankPosition()
@@ -166,6 +173,8 @@ function drawFrame()
     pd.display.setInverted(fx.flash > 0)
 end
 
+local held = { crank = 0, a = false, b = false }
+
 function pd.update()
     frame = frame + 1
     Hud.textItems = 0
@@ -179,7 +188,13 @@ function pd.update()
     end
     if fx.hold > 0 then
         fx.hold = fx.hold - 1
+        -- a turn or a press made during the freeze still counts after it
+        held.crank = held.crank + input.crank
+        held.a, held.b = held.a or input.a, held.b or input.b
     else
+        input.crank = input.crank + held.crank
+        input.a, input.b = input.a or held.a, input.b or held.b
+        held.crank, held.a, held.b = 0, false, false
         handle(game:tick(input), game)
     end
     fx:update()

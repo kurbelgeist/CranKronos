@@ -73,6 +73,7 @@ function Game:start(mode, diffIndex, index, day, variant)
     self.run = { kills = 0, paras = 0, formations = 0, bosses = 0, warps = 0, missiles = 0, deaths = 0,
                  reached = 1, secs = 0 }
     self.won = false
+    self.pendingWarp, self.medal = false, nil
     self.def = nil
     if mode == "sortie" or mode == "daily" then
         local pool = mode == "daily" and Sorties.daily or Sorties.list
@@ -282,6 +283,7 @@ end
 
 --- What the airspace reported: score, gauge, feats, state changes.
 function Game:_air(kind, data)
+    if kind == "death" and self.state == Game.WARP then return end
     local e = self:_emit(kind, data)
     if kind == "kill" then
         self:_addScore(data.pts)
@@ -393,6 +395,7 @@ end
 
 function Game:_death(input)
     if self.stateT < Const.DEATH_S then return end
+    if self.def and self.won then self:_finishSortie() return end
     if self.zen then
         self:_respawn()
         return

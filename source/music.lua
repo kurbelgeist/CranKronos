@@ -118,7 +118,8 @@ function Music.current() return current end
 
 function Music.setEnabled(on)
     Music.enabled = on
-    if not on then Music.stop() end
+    local s = current and seqs[current]
+    if s then if on then s:play() else s:stop() end end
 end
 
 --- The next 16th boundary: sfx scheduled there land on the beat.

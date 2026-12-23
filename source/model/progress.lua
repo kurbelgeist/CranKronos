@@ -58,7 +58,7 @@ end
 --- A sortie medal from the clear time against par: gold at par, silver at
 --- 1.5x par, bronze for any clear.
 function Progress.medalFor(def, secs)
-    if secs <= def.par then return "gold" end
+    if secs <= def.par + 0.1 then return "gold" end
     if secs <= def.par * 1.5 then return "silver" end
     return "bronze"
 end

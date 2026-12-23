@@ -72,7 +72,7 @@ function Screens.menu(game, frame)
     local rows = {
         "ARCADE  < " .. diffName .. " >",
         string.format("SORTIES  %d/%d", Progress.medalCount(store), #Sorties.list),
-        "DAILY  streak " .. store.daily.streak,
+        "DAILY  streak " .. (store.daily.last >= game.today - 1 and store.daily.streak or 0),
         string.format("FEATS  %d/%d", game.feats:count(), #Feats.LIST),
     }
     for i, s in ipairs(rows) do
@@ -370,11 +370,12 @@ function Screens.select(game, frame)
     gfx.fillRoundRect(20, 182, 360, 52, 8)
     gfx.setColor(gfx.kColorBlack)
     Hud.text(Art.med, selDef.name:upper(), 32, 188, false)
-    local goal = selDef.goal == "survive" and (selDef.n .. " s alive") or ("x" .. selDef.n)
+    local goal = selDef.goal == "survive" and (selDef.n .. " s alive")
+        or (selDef.goal == "flagship" and (selDef.n .. " kills + flagship") or ("x" .. selDef.n))
     Hud.text(Art.small, string.format("%s   par %d:%02d", goal, selDef.par // 60, selDef.par % 60), 32, 212, false)
     local icon = ({ kills = 5 + selDef.era, rescue = nil, formations = 5 + selDef.era, flagship = 15 + selDef.era,
                     survive = selDef.era })[selDef.goal]
-    local n = math.min(5, selDef.goal == "kills" and 5 or (selDef.goal == "survive" and 1 or math.max(1, math.min(5, selDef.n))))
+    local n = math.min(5, selDef.goal == "kills" and 5 or ((selDef.goal == "survive" or selDef.goal == "flagship") and 1 or math.max(1, math.min(5, selDef.n))))
     for k = 1, n do
         local x = 240 + (k - 1) * 26
         if selDef.goal == "rescue" then Art.centred(Art.para:getImage(1), x, 208)
