@@ -400,6 +400,11 @@ function Game:_death(input)
         self:_respawn()
         return
     end
+    -- the crash that costs the last plane may have met the goal
+    if self.def and self.lives <= 1 then
+        self:_sortieCheck()
+        if self.state ~= Game.DEATH then return end
+    end
     self.lives = self.lives - 1
     if self.lives <= 0 then
         self:_gameOver()

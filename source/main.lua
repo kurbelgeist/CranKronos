@@ -64,6 +64,15 @@ end)
 
 -- The way out of a run: zen has no end of its own.
 menu:addMenuItem("title", function()
+    local s = game.state
+    if game.mode == "arcade" and (s == Game.PLAY or s == Game.DEATH or s == Game.WARP) then
+        -- end the run properly, so its score still reaches the board
+        game.events = {}
+        game:_gameOver()
+        handle(game.events, game)
+        dirty = true
+        return
+    end
     game:keep()
     game:_to(Game.TITLE)
     handle({ { kind = "state", state = Game.TITLE } }, game)

@@ -354,5 +354,21 @@ do
     ok("the demo earns no feats", next(g.store.feats) == nil)
 end
 
+do -- ramming the last target with the last plane meets the goal
+    local g = Game.new(1, {})
+    g:start("sortie", 2, 1)
+    g:_to(Game.PLAY)
+    g.lives, g.run.kills = 1, g.def.n - 1
+    local p = g.air.plane
+    p.invuln = 0
+    g.air.foes = { { kind = "fighter", x = p.x, y = p.y, h = 0, vx = 0, vy = 0, speed = 0, v = 0, hp = 1,
+        t = 0, turn = 0, fireT = 99, cool = 99, bombed = true } }
+    for _ = 1, 200 do
+        g:tick(idle())
+        if g.state == Game.OVER or g.state == Game.DONE then break end
+    end
+    ok("the crash that meets the goal clears the sortie", g.state == Game.DONE and g.won)
+end
+
 print(string.format("test_game: %d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

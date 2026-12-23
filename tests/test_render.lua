@@ -394,5 +394,16 @@ do
     end
 end
 
+do -- "title" in the system menu ends an arcade run, so its score reaches the board
+    game:start("arcade", 2)
+    game:_to(Game.PLAY)
+    game.score = 987650
+    local runs = store.totals.runs
+    menuItems.title.fn()
+    check(game.state == Game.OVER and store.totals.runs == runs + 1, "leaving an arcade run counts it")
+    check(game.qualifies == true, "and offers its score a place on the board")
+    for _ = 1, 30 do frameWith({}) end
+end
+
 print(string.format("test_render: %d checks, %d failed", checks, fails))
 os.exit(fails == 0 and 0 or 1)
