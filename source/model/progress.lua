@@ -119,6 +119,20 @@ function Progress.recordRun(s, run, score)
     t.best = math.max(t.best, score)
 end
 
+--- A run that was left in the air (the game was closed mid-flight): count
+--- it now, and put its score on its board under the default initials.
+function Progress.mergePending(s)
+    local p = s.pending
+    s.pending = nil
+    if type(p) ~= "table" then return false end
+    local score = p.score or 0
+    Progress.recordRun(s, p.run or {}, score)
+    if p.key and Progress.qualifies(s, p.key, score) then
+        Progress.insert(s, p.key, "AAA", score)
+    end
+    return true
+end
+
 --- The rank for a score, and the next rung (nil at the top).
 function Progress.rank(score)
     local cur, nxt = Const.RANKS[1], nil

@@ -375,7 +375,8 @@ function Game:_startWarp()
     local to = self.eraIndex % #Const.ERAS + 1
     self.warpTo = to
     self.run.warps = self.run.warps + 1
-    self:_emit("warp", { from = self.eraIndex, to = to, year = Const.ERAS[to].year })
+    local e = self:_emit("warp", { from = self.eraIndex, to = to, year = Const.ERAS[to].year })
+    self.feats:onEvent(self, e)                 -- Time Slip, Untouched, 2001, Full Circle
     self:_to(Game.WARP)
 end
 
@@ -437,6 +438,7 @@ function Game:_gameOver()
         -- recorded in _finishSortie
     end
     self.feats:check(self, "over")
+    self.beat = nil                             -- the results start at their first beat every time
     local key = self:_boardKey()
     self.qualifies = key and Progress.qualifies(self.store, key, self.score) or false
     self:_emit("gameover", { score = self.score, qualifies = self.qualifies })
@@ -490,6 +492,18 @@ function Game:keep()
         Progress.insert(self.store, self:_boardKey(), self:_name(), self.score)
         self.qualifies = false
     end
+end
+
+--- A run still in the air, as plain data for the save: main.lua writes it
+--- when the game is left, and Progress.mergePending counts it on the next
+--- launch if the run never reached its own game over.
+function Game:pending()
+    local st = self.state
+    if self.mode == nil or self.mode == "demo" then return nil end
+    if not (st == Game.CARD or st == Game.PLAY or st == Game.DEATH or st == Game.WARP or st == Game.DONE) then
+        return nil
+    end
+    return { key = self:_boardKey(), score = self.score, run = self.run }
 end
 
 function Game:_initials(input)

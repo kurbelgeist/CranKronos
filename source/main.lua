@@ -37,6 +37,7 @@ local function today()
 end
 
 store = Progress.load()
+Progress.mergePending(store)                               -- a run the last session left in the air
 Progress.pruneDaily(store, today())
 game = Game.new(pd.getSecondsSinceEpoch(), store)
 fx = Fx.new()
@@ -89,8 +90,15 @@ pd.deviceDidUnlock = pd.gameWillResume   -- unlocking does not go through resume
 
 -- An unlock earned in the air, or a board score still waiting for its
 -- initials, is not lost by leaving.
-function pd.gameWillTerminate() game:keep(); Progress.save(store) end
-function pd.deviceWillSleep() Progress.save(store) end
+-- A run still in the air is written as `pending`, and counted on the
+-- next launch if it never reaches its own game over.
+local function save()
+    store.pending = game:pending()
+    Progress.save(store)
+end
+function pd.gameWillTerminate() game:keep(); save() end
+function pd.deviceWillSleep() save() end
+function pd.gameWillPause() save() end
 
 --- The input table the model reads. The crank is accumulated from absolute
 --- positions with manual wraparound (never getCrankChange: the dial must not
@@ -209,7 +217,7 @@ function pd.update()
     fx:update()
     drawFrame()
     if dirty then
-        Progress.save(store)
+        save()
         dirty = false
     end
 end

@@ -405,5 +405,27 @@ do -- "title" in the system menu ends an arcade run, so its score reaches the bo
     for _ = 1, 30 do frameWith({}) end
 end
 
+do -- review 2026-12-24: leaving mid-run writes the run as pending; game over clears it
+    check(type(playdate.gameWillPause) == "function" and type(playdate.gameWillTerminate) == "function"
+        and type(playdate.deviceWillSleep) == "function", "main.lua installs pause, terminate and sleep")
+    game:start("arcade", 2)
+    game:_to(Game.PLAY)
+    game.score = 4321
+    for _, name in ipairs({ "gameWillPause", "deviceWillSleep", "gameWillTerminate" }) do
+        saved = nil
+        playdate[name]()
+        check(saved ~= nil and saved.pending ~= nil and saved.pending.score == 4321
+            and saved.pending.key == "arcade.pilot", name .. " writes the run in the air")
+    end
+    check(game.state == Game.PLAY and game.score == 4321, "leaving does not end or change the run")
+    local runs = store.totals.runs
+    menuItems.title.fn()
+    for _ = 1, 3 do frameWith({}) end
+    check(saved.pending == nil and store.totals.runs == runs + 1, "its own game over clears the pending run")
+    saved = nil
+    playdate.gameWillTerminate()
+    check(saved ~= nil and saved.pending == nil, "quitting from the results leaves nothing pending")
+end
+
 print(string.format("test_render: %d checks, %d failed", checks, fails))
 os.exit(fails == 0 and 0 or 1)

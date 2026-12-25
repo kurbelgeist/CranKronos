@@ -370,5 +370,130 @@ do -- ramming the last target with the last plane meets the goal
     ok("the crash that meets the goal clears the sortie", g.state == Game.DONE and g.won)
 end
 
+-- ------------------------------------------------------------ review 2026-12-24
+--- Down the flagship with shots, through Game:tick only.
+local function downBoss(g)
+    for _ = 1, 400 do
+        local b = g.air.boss
+        if not b or g.state ~= Game.PLAY then break end
+        g.air.plane.invuln = 99
+        g.air.shots = { { x = b.x, y = b.y, px = b.x, py = b.y, h = 0, v = 0, life = 1 } }
+        g:tick(idle())
+    end
+end
+
+do -- the warp reaches the feats through the real tick
+    local store = {}
+    local g = Game.new(21, store)
+    g:start("arcade", 2)
+    untilState(g, Game.PLAY, 200)
+    g.director.useFighters, g.director.useFormations, g.director.useMissiles = false, false, false
+    g.director.useMid = false
+    g.stageKills = Const.KILLS_PER_STAGE
+    local evs = run(g, 1)
+    ok("the flagship is up", g.air.boss ~= nil and has(evs, "boss_spawn"))
+    local feats = {}
+    local b = g.air.boss
+    for _ = 1, 400 do
+        if g.state ~= Game.PLAY or not g.air.boss then break end
+        b = g.air.boss
+        g.air.plane.invuln = 99
+        g.air.shots = { { x = b.x, y = b.y, px = b.x, py = b.y, h = 0, v = 0, life = 1 } }
+        for _, e in ipairs(g:tick(idle())) do
+            if e.kind == "feat" then feats[e.id] = true end
+        end
+    end
+    ok("shots through the tick start the warp", g.state == Game.WARP and g.run.warps == 1)
+    ok("the warp unlocks Time Slip", g.feats:has("warp") and store.feats.warp == true and feats.warp)
+    ok("a clean era unlocks Untouched", g.feats:has("clean_era") and feats.clean_era)
+    ok("1940 is not 2001 and not a full circle", not g.feats:has("y2001") and not g.feats:has("loop"))
+
+    -- on to 1982, then down its flagship: 2001
+    untilState(g, Game.PLAY, 200)
+    g.eraIndex = 4
+    g:_loadEra()
+    g.director.useFighters, g.director.useFormations, g.director.useMissiles = false, false, false
+    g.director.useMid = false
+    g.stageKills = Const.KILLS_PER_STAGE
+    run(g, 1)
+    downBoss(g)
+    ok("the warp into 2001 unlocks 2001", g.state == Game.WARP and g.warpTo == 5 and g.feats:has("y2001"))
+    untilState(g, Game.PLAY, 200)
+    g.director.useFighters, g.director.useFormations, g.director.useMissiles = false, false, false
+    g.director.useMid = false
+    g.stageKills = Const.KILLS_PER_STAGE
+    run(g, 1)
+    downBoss(g)
+    ok("the warp back to 1910 unlocks Full Circle", g.state == Game.WARP and g.warpTo == 1 and g.feats:has("loop"))
+end
+
+do -- an era with a loss is not Untouched; the rammed flagship still earns Time Slip
+    local g = playing(22)
+    g.stageKills = Const.KILLS_PER_STAGE
+    run(g, 1)
+    local b = g.air.boss
+    b.x, b.y = g.air.plane.x, g.air.plane.y
+    run(g, 1)
+    untilState(g, Game.WARP, 200)
+    ok("a warp after a ram earns Time Slip, not Untouched", g.feats:has("warp") and not g.feats:has("clean_era"))
+end
+
+do -- the demo's warp earns nothing
+    local g = Game.new(23, {})
+    g:start("demo", 2)
+    untilState(g, Game.PLAY, 200)
+    g:_startWarp()
+    ok("the demo's warp earns no feat", next(g.store.feats) == nil)
+end
+
+do -- the results start at their first beat every time
+    local g = playing(24)
+    g:_gameOver()
+    local evs = run(g, math.ceil(Game.RESULTS_S * Const.FPS) + 2)
+    ok("first results: four beats", count(evs, "beat") == 4 and g.beat == 4)
+    g:start("arcade", 2)
+    untilState(g, Game.PLAY, 200)
+    g:_gameOver()
+    ok("the beat is reset at game over", g.beat == nil)
+    local evs2 = run(g, 1)
+    ok("second results start at beat 1", has(evs2, "beat") and has(evs2, "beat").n == 1)
+    local evs3 = run(g, math.ceil(Game.RESULTS_S * Const.FPS) + 2)
+    ok("and play all four", count(evs2, "beat") + count(evs3, "beat") == 4)
+end
+
+do -- a run left in the air is kept as pending and counted on the next launch
+    local store = {}
+    local g = playing(25)
+    store = g.store
+    ok("no pending on the title", Game.new(1, {}):pending() == nil)
+    g.score, g.run.kills, g.run.warps = 4200, 12, 1
+    local p = g:pending()
+    ok("a run in flight is pending with its score and board", p and p.score == 4200 and p.key == "arcade.pilot"
+        and p.run.kills == 12)
+    store.pending = p
+    ok("the merge counts it", Progress.mergePending(store) == true)
+    ok("the run totals are kept", store.totals.runs == 1 and store.totals.kills == 12 and store.totals.eras == 1
+        and store.totals.best == 4200)
+    local board = store.boards["arcade.pilot"]
+    ok("and the score is on the board", board and #board == 1 and board[1].score == 4200 and board[1].name == "AAA")
+    ok("pending is cleared, and merged once", store.pending == nil and Progress.mergePending(store) == false
+        and store.totals.runs == 1)
+    g:_gameOver()
+    ok("after its own game over the run is not pending", g:pending() == nil)
+    ok("and game over still offers the board", g.qualifies == true)
+    local z = Game.new(26, {})
+    z:start("arcade", 4)
+    untilState(z, Game.PLAY, 200)
+    z.score = 900
+    ok("zen has no board, but is pending for the totals", z.zen and z:pending() and z:pending().key == nil)
+    z.store.pending = z:pending()
+    Progress.mergePending(z.store)
+    ok("zen merges totals without a board", z.store.totals.runs == 1 and next(z.store.boards) == nil)
+    local d = Game.new(27, {})
+    d:start("demo", 2)
+    untilState(d, Game.PLAY, 200)
+    ok("the demo is never pending", d:pending() == nil)
+end
+
 print(string.format("test_game: %d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)
